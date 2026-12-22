@@ -42,7 +42,7 @@ def info_line(y, key, value):
             f'<tspan class="cc">{seg}</tspan><tspan class="value">{html.escape(value)}</tspan>')
 
 def header_line(y, title):
-    dashes = WIDTH - len(title) - 4
+    dashes = WIDTH - len(title) - 5
     return (f'<tspan x="390" y="{y}" class="hdr">{title}</tspan>'
             f'<tspan class="rule"> -{"—" * dashes}-—-</tspan>')
 
@@ -52,7 +52,7 @@ def right_column():
     L.append(info_line(50, 'Work', 'Ubisoft (prev SunLife, BMO)'))
     L.append(info_line(70, 'School', 'McGill University (CS)'))
     L.append(info_line(90, 'Location', 'Montreal, QC'))
-    L.append(info_line(110, 'BIXI.Stats', '2191km'))
+    L.append(info_line(110, 'BIXI.Stats', '2232km'))
     L.append(info_line(150, 'OS', 'macOS Golden Gate 27.2.1'))
     L.append(info_line(170, 'Shell', 'zsh wearing a bash costume'))
     L.append(info_line(190, 'Uptime', '3 coffees a day'))
@@ -64,8 +64,8 @@ def right_column():
     L.append(info_line(330, 'Hobbies.Software', 'Security, ML, Side Quests'))
     L.append(info_line(350, 'Hobbies.GrassTouching', 'Calisthenics, Bouldering, Running'))
     L.append(header_line(390, '- Contact'))
-    L.append(info_line(410, 'Email', 'filip.snitil@mail.mcgill.ca'))
-    L.append(info_line(430, 'LinkedIn', 'linkedin.com/in/snitilf'))
+    L.append(info_line(410, 'Email', 'write@snitil.sh'))
+    L.append(info_line(430, 'X', 'x.com/snitilf'))
     L.append(header_line(470, '- Currently'))
     L.append(info_line(490, 'Learning', 'LLM Fine-tuning, RLHF'))
     L.append(info_line(510, 'Building', 'a new repo every weekend'))
@@ -95,7 +95,7 @@ THEMES = {
 }
 
 TEMPLATE = '''<?xml version='1.0' encoding='UTF-8'?>
-<svg xmlns="http://www.w3.org/2000/svg" font-family="ConsolasFallback,Consolas,monospace" width="985px" height="530px" font-size="16px">
+<svg xmlns="http://www.w3.org/2000/svg" font-family="ConsolasFallback,Consolas,monospace" width="985" height="530" viewBox="0 0 985 530" font-size="16px">
 <style>
 @font-face {{
 src: local('Consolas'), local('Consolas Bold');
