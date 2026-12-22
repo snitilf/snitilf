@@ -19,6 +19,11 @@ ASCII_FONT, ASCII_STEP = 12, 11  # px, smaller = more zoomed out
 RAMP = ' .-=+*#%@'
 INVERT = str.maketrans(RAMP, RAMP[::-1])
 
+# light mode drops @, %, and # so skin highlights open up and hair/shadows
+# stay crisp without heavy ink slabs (positive polarity, matching dark mode's calm feel)
+LIGHT_RAMP = ' .-=+*'
+LIGHT_MAP = str.maketrans(RAMP, '    .-=+*')
+
 def ascii_art():
     with open(os.path.join(OUT_DIR, 'ascii-art.txt')) as f:
         lines = [l.rstrip('\n') for l in f if l.strip()]
@@ -26,6 +31,9 @@ def ascii_art():
 
 def invert_art(art):
     return [line.translate(INVERT).rstrip() for line in art]
+
+def light_art(art):
+    return [line.translate(LIGHT_MAP).rstrip() for line in art]
 
 WIDTH = 60  # monospace chars per right-column line
 
@@ -87,11 +95,9 @@ THEMES = {
                           art=('#bebebd', '#717171'), art_tone=None),
     'light_mode.svg': dict(bg='#f7f7f7', border='#d1d1d1', hdr='#2e2e2e', rule='#cccccc',
                            key='#707070', value='#2a2a2a', cc='#c6c5c5',
-                           # light mode does NOT invert, so every glyph in the crop
-                           # is heavy ink (no spaces or dots at all) and the face
-                           # flattens into a slab. tone each glyph by its density
-                           # instead, which restores the portrait.
-                           art=None, art_tone=('#eeeeee', '#0b0b0b')),
+                           # positive polarity remapped to LIGHT_RAMP (no @/%/#),
+                           # toned by density with a soft vertical fade like dark mode.
+                           art=None, art_tone=('#bcbcbc', '#262626', 0.22)),
 }
 
 TEMPLATE = '''<?xml version='1.0' encoding='UTF-8'?>
@@ -130,15 +136,20 @@ def lerp_hex(a, b, t):
     return '#' + ''.join(f'{round(int(a[i:i+2],16)+(int(b[i:i+2],16)-int(a[i:i+2],16))*t):02x}'
                          for i in (0, 2, 4))
 
-def tone_runs(line, y, sparse, dense):
-    """one tspan per run of equal glyph, toned by where that glyph sits on RAMP"""
+def tone_runs(line, y, sparse, dense, fade, bg, row_t, ramp=LIGHT_RAMP):
+    """one tspan per run of equal non-space glyph, toned by density on ramp"""
     out, i = [], 0
     while i < len(line):
         j = i
         while j < len(line) and line[j] == line[i]:
             j += 1
-        fill = lerp_hex(sparse, dense, RAMP.index(line[i]) / (len(RAMP) - 1))
-        out.append(f'<tspan fill="{fill}">{line[i] * (j - i)}</tspan>')
+        if line[i] == ' ':
+            out.append(' ' * (j - i))
+        else:
+            fill = lerp_hex(sparse, dense, ramp.index(line[i]) / (len(ramp) - 1))
+            if fade:
+                fill = lerp_hex(fill, bg, fade * row_t)
+            out.append(f'<tspan fill="{fill}">{line[i] * (j - i)}</tspan>')
         i = j
     return f'<tspan x="15" y="{y:g}">' + ''.join(out) + '</tspan>'
 
@@ -149,13 +160,16 @@ if __name__ == '__main__':
     right = right_column()
     for name, t in THEMES.items():
         t = dict(t)
-        lines = invert_art(art) if name.startswith('dark') else art
+        lines = invert_art(art) if name.startswith('dark') else light_art(art)
         tone = t.pop('art_tone')
         grad = t.pop('art')
         if tone:
-            block = '\n'.join(tone_runs(l, y0 + i * ASCII_STEP, *tone)
+            sparse, dense, fade = tone
+            denom = max(1, len(lines) - 1)
+            block = '\n'.join(tone_runs(l, y0 + i * ASCII_STEP, sparse, dense,
+                                        fade, t['bg'], i / denom)
                               for i, l in enumerate(lines))
-            defs, art_fill = '', tone[1]
+            defs, art_fill = '', dense
         else:
             block = '\n'.join(f'<tspan x="15" y="{y0 + i * ASCII_STEP:g}">{l}</tspan>'
                               for i, l in enumerate(lines))
